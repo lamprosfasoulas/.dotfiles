@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+directories=(
+    "$HOME/"
+    "$HOME/Documents/Ciops"
+    "$HOME/Documents/Projects"
+    "$HOME/personal"
+    "$HOME/personal/homelab"
+    "$HOME/src"
+    "$HOME/work"
+    "$HOME/work/idm"
+    "$HOME/work/it"
+    "$HOME/work/it/it-cloud"
+    "$HOME/work/ldap"
+    "$HOME/work/serv"
+)
+
+switch_to(){
+    if [[ -z $TMUX ]]; then
+        tmux attach-session -t "$1"
+    else
+        tmux switch-client -t "$1"
+    fi
+}
+
+has_session(){
+    tmux list-sessions | grep -q "^$1:"
+}
+
+findDirectories() {
+    find "${directories[@]}" -mindepth 1 -maxdepth 1 -type d
+}
+
+if [[ $# -eq 1 ]]; then
+    selected=$1
+else
+    selected="$(fzf --tmux --prompt "Workdir> " < <(findDirectories) )"
+    
+fi
+
+if [[ -z $selected ]]; then
+    exit 0
+fi
+
+selected_name=$(basename "$selected" | tr ":,. " "____")
+tmux_running=$(pgrep tmux)
+
+if [[ -z $TMUX ]] && [[ -z $tmux_running ]]; then
+    tmux new-session -s "$selected_name" -c "$selected"
+    exit 0
+fi
+
+if ! has_session "$selected_name"; then
+    tmux new-session -ds "$selected_name" -c "$selected"
+fi
+
+switch_to "$selected_name"
