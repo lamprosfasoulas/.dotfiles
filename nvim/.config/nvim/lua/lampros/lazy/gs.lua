@@ -17,6 +17,7 @@ return {
             vim.keymap.set('n', '<leader>bl', gs.toggle_current_line_blame)
             --vim.keymap.set('n', '<leader>ff', gs.diffthis)
 
+
             vim.keymap.set('n', ']c', function()
                 if vim.wo.diff then
                     vim.cmd.normal({ ']c', bang = true })
@@ -29,9 +30,9 @@ return {
                 if vim.wo.diff then
                     vim.cmd.normal({ '[c', bang = true })
                 else
-                    gs.nav_hunk('next', { target = 'all', wrap = true })
+                    gs.nav_hunk('prev', { target = 'all', wrap = true })
                 end
-            end, { desc = 'Next hunk' })
+            end, { desc = 'Previous hunk' })
 
         end
     },
