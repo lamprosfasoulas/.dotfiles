@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Desktop notification through the terminal (OSC 777; Ghostty shows it), also from inside tmux.
+#
+#   notify "message"                 title "Ghostty"
+#   notify -t "title" "message"
+#
+# Works in scripts too, e.g. at the end, or for every exit:
+#   trap 'notify "$(basename "$0") ended: exit $?"' EXIT
+#
+# In an interactive shell the notify() function (bash/.bash_aliases.d/10-personal.sh) runs first and calls this
+# script: `some-long-command; notify` reports the result and duration of that command.
+set -u
+
+title="Ghostty"
+if [ "${1:-}" = "-t" ] && [ $# -ge 2 ]; then
+  title=$2
+  shift 2
+fi
+body=${*:-Done}
+
+# OSC 777 separates fields with ';'
+title=${title//;/,}
+body=${body//;/,}
+
+seq=$(printf '\033]777;notify;%s;%s\a' "$title" "$body")
+if [ -n "${TMUX:-}" ]; then
+  # tmux passthrough (needs `allow-passthrough on`): wrap it and double every ESC inside
+  seq=$(printf '\033Ptmux;%s\033\\' "${seq//$'\033'/$'\033\033'}")
+fi
+
+# Straight to the terminal, so it works when stdout is redirected or piped
+{ printf '%s' "$seq" > /dev/tty; } 2>/dev/null || printf '%s' "$seq"

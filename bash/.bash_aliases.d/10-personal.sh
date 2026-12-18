@@ -1,7 +1,20 @@
-notify(){
-    local title="Ghostty"
-    local message="$*"
-    printf '\033Ptmux;\033\033]777;notify;%s;%s\033\\' "${title}" "${message}"
+# Notification when a command ends, without wrapping it:
+#   make build; notify               -> "✅ Done" / "❌ Failed (2)" · make build · 3m12s
+#   make build; notify "image ready" -> same title, your message
+# Reads the exit status ($?) and, from the history entry, the command line and when it started.
+# Use `;`, not `&&` (that would notify on success only). The sending is done by ~/.local/bin/notify (scripts use it).
+notify() {
+    local rc=$? num started line took title body
+    read -r num started line <<< "$(HISTTIMEFORMAT='%s ' builtin history 1)"
+    line=${line%;*notify*}
+    [ $rc -eq 0 ] && title="✅ Done" || title="❌ Failed ($rc)"
+    body=${*:-$line}
+    if [[ $started =~ ^[0-9]+$ ]]; then
+        took=$((EPOCHSECONDS - started))
+        body+=" · $((took / 60))m$((took % 60))s"
+    fi
+    command notify -t "$title" "$body"
+    return $rc
 }
 
 curljq() { curl "$@" | jq; }
